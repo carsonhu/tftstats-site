@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tftStats: Teamfight Tactics Set 19 stats</title>
+<meta name="description" content="Teamfight Tactics Set 19 comps, champions, items and traits from Master+ ranked games in NA, EUW and KR.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="#/comps"><span class="mark">◆</span> tftStats <span class="set">Set 19</span></a>
+    <nav id="nav">
+      <a href="#/comps" data-page="comps">Comps</a>
+      <a href="#/champions" data-page="champions">Champions</a>
+      <a href="#/items" data-page="items">Items</a>
+      <a href="#/traits" data-page="traits">Traits</a>
+      <a href="#/leaderboard" data-page="leaderboard">Leaderboard</a>
+      <a href="#/about" data-page="about">About</a>
+    </nav>
+  </div>
+  <div class="filters" id="filters">
+    <label>Patch <select id="f-patch"></select></label>
+    <div class="seg" id="f-rank" role="group" aria-label="Rank"></div>
+    <div class="seg" id="f-region" role="group" aria-label="Region"></div>
+    <span class="sample" id="sample"></span>
+  </div>
+</header>
+<main id="main"><p class="loading">Loading…</p></main>
+<div id="tip" class="tip" hidden></div>
+<footer>
+  <p><span class="sitename">tftStats</span> isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games
+  or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated
+  properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+  <p id="updated"></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
