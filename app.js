@@ -15,7 +15,11 @@ const int = x => x == null ? "–" : x.toLocaleString("en-US");
 
 async function getJSON(path) {
   if (state.cache.has(path)) return state.cache.get(path);
-  const p = fetch(path).then(r => { if (!r.ok) throw new Error(path + ": " + r.status); return r.json(); });
+  // meta.json is revalidated every load; the other files carry its publish time, so a new publish is never mixed
+  // with files the browser cached from the previous one
+  const url = path === "data/meta.json" ? path : `${path}?v=${encodeURIComponent(state.meta.updated)}`;
+  const p = fetch(url, path === "data/meta.json" ? { cache: "no-cache" } : {})
+    .then(r => { if (!r.ok) throw new Error(path + ": " + r.status); return r.json(); });
   state.cache.set(path, p);
   return p;
 }
