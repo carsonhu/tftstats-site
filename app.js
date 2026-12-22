@@ -43,10 +43,10 @@ function placeColor(x) {
 }
 const placeCell = x => `<span class="p" style="color:${placeColor(x)}">${place(x)}</span>`;
 
-function unitIcon(key, { size = "", stars = 0, link = true } = {}) {
+function unitIcon(key, { size = "", stars = 0, link = true, note = "" } = {}) {
   const c = champ(key);
   const st = stars ? `<span class="stars ${stars >= 3 ? "s3" : ""}">${"★".repeat(stars)}</span>` : "";
-  const img = `<span class="icon unit c${c.cost || 1} ${size}" data-tip="u:${esc(key)}" style="background-image:url('icons/champions/${encodeURIComponent(key)}.png')">${st}</span>`;
+  const img = `<span class="icon unit c${c.cost || 1} ${size}" data-tip="u:${esc(key)}"${note ? ` data-note="${esc(note)}"` : ""} style="background-image:url('icons/champions/${encodeURIComponent(key)}.png')">${st}</span>`;
   return link ? `<a href="#/champions/${slug(c.name)}${filterQuery()}">${img}</a>` : img;
 }
 function itemIcon(key, size = "sm") {
@@ -82,7 +82,7 @@ document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-tip]");
   const tip = tipEl();
   if (!el || !state.meta) { tip.hidden = true; return; }
-  tip.innerHTML = tipHTML(el.dataset.tip);
+  tip.innerHTML = tipHTML(el.dataset.tip) + (el.dataset.note ? `<div class="tipnote">${esc(el.dataset.note)}</div>` : "");
   tip.hidden = false;
   const r = el.getBoundingClientRect();
   const w = tip.offsetWidth, h = tip.offsetHeight;
@@ -180,21 +180,21 @@ async function pageComps(main) {
   for (const c of rows) { c.core = byCost(c.core); c.flex = byCost(c.flex); }
   main.innerHTML = `
     <h1>Comps</h1>
-    <p class="lede">Boards grouped by their carry (the unit holding the most damage items) and main trait. Core units are on at least half of a comp's boards; faded ones on a quarter or more. Tiers rank comps by average placement within these filters.</p>
+    <p class="lede">Boards grouped by the units on them and who holds the damage items. Star levels, player level and late 5-costs don't split a comp, so its numbers include the games where it never came together. Core units are on at least half of a comp's boards; faded ones on a fifth or more. Tiers rank comps by average placement within these filters.</p>
     <div class="tools"><div class="chips" id="comp-sort">
       <button class="chip ${sortKey !== "rate" ? "on" : ""}" data-s="avg">Best placement</button>
       <button class="chip ${sortKey === "rate" ? "on" : ""}" data-s="rate">Most played</button></div></div>
     ${rows.map(c => {
-      const t = trait(c.trait);
+      const box = ([k, share, st, avg], cls) => `<div class="unitbox ${cls}">${unitIcon(k, { stars: Math.round(st), note: `On ${pct(share)} of boards, which average ${place(avg)}` })}<span class="uname">${esc(champ(k).name)}</span></div>`;
       return `<div class="comp">
         <div class="tierbadge tier-${tierOf(c.avg)}">${tierOf(c.avg)}</div>
         <div>
-          <div class="title"><a href="#/champions/${slug(champ(c.carry).name)}${filterQuery()}">${esc(champ(c.carry).name)}</a>
-            <span class="sub">·</span> ${traitHex(c.trait, "")} ${esc(t.name)}
-            <span class="items-row">${c.items.map(k => itemIcon(k)).join("")}</span>
+          <div class="title">${c.trait ? traitHex(c.trait, "") : ""} ${esc(c.name)}
+            ${c.reroll ? `<span class="tag">Reroll</span>` : ""}
+            ${c.carries.map(k => `<span class="items-row">${unitIcon(k, {})}${(c.items[k] || []).map(i => itemIcon(i)).join("")}</span>`).join("")}
             <span class="sub">avg level ${c.level.toFixed(1)}</span></div>
-          <div class="units">${c.core.map(([k, , st]) => `<div class="unitbox">${unitIcon(k, { stars: Math.round(st) })}<span class="uname">${esc(champ(k).name)}</span></div>`).join("")}
-            ${c.flex.map(([k, , st]) => `<div class="unitbox flex">${unitIcon(k, { stars: Math.round(st) })}<span class="uname">${esc(champ(k).name)}</span></div>`).join("")}</div>
+          <div class="units">${c.core.map(u => box(u, "")).join("")}
+            ${c.flex.map(u => box(u, "flex")).join("")}</div>
         </div>
         <div class="nums">
           <div><b style="color:${placeColor(c.avg)}">${place(c.avg)}</b><span>Avg</span></div>
@@ -280,7 +280,7 @@ async function pageChampion(main, champSlug) {
       ], d.traits, "rate", -1)}</div><div>
       <h2>Comps it carries</h2>
       ${comps.length ? table("c-comps", [
-        { key: "name", label: "Comp", left: true, nosort: true, fmt: r => `<span class="namecell">${traitHex(r.trait, "")}${esc(trait(r.trait).name)}</span>` },
+        { key: "name", label: "Comp", left: true, nosort: true, fmt: r => `<span class="namecell">${r.trait ? traitHex(r.trait, "") : ""}${esc(r.name)}</span>` },
         { key: "avg", label: "Avg place", fmt: r => placeCell(r.avg) }, { key: "n", label: "Games", fmt: r => int(r.n) },
       ], comps, "avg", 1) : `<p class="empty">No comp with this carry has enough games.</p>`}</div></div>`;
 }
@@ -351,6 +351,8 @@ function pageAbout(main) {
       <li>Riot's match data doesn't say which patch a game was on, so we assign it from the game's date. Games from the hours when a patch was rolling out carry no patch, and appear only under "All patches".</li>
       <li>Augments aren't in Riot's match data, so there are no augment stats.</li>
     </ul>
+    <h2>How comps are found</h2>
+    <p>Boards are clustered by which champions are on them and which ones hold two or more damage items; units that show up everywhere count less. Star levels, player level and placement are left out and 5-costs count little: "the comp, but it hit" is not a separate comp, because its average would only look good in hindsight. Boards that resemble no comp are left out. The grouping is refreshed as new games and patches come in.</p>
     <h2>Reading the numbers</h2>
     <ul>
       <li><b>Avg place</b>: average final placement, 1 to 8 (lower is better). <b>Top 4</b> and <b>Win</b>: share of boards finishing top 4 or first.</li>
